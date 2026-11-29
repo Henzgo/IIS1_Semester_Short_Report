@@ -43,3 +43,29 @@ An `.npz` file is a compressed archive of NumPy arrays. Each archive contains `r
 
 
 
+
+## Visualizing the first and last ranked documents
+
+Run the visualization after generating the vector archives. From the repository directory in Git Bash, use the virtual environment:
+
+```bash
+./.venv/Scripts/python.exe -m pip install matplotlib
+./.venv/Scripts/python.exe visualize_and_compare_extremes.py
+```
+
+The script ranks the entire collection by cosine similarity for each query and saves one PNG per query in `results/bigram_images/`. Use `--query-id 891` to plot a single query or `--output-dir <directory>` to change the destination.
+
+The heatmaps show bigram counts after preprocessing. Before calculating each 3D difference, the script multiplies the counts of the longer text by the ratio of the smaller to the larger bigram total. For example, a document with three times as many bigrams has its counts divided by three. If either text has no bigrams, the counts are used as-is so one-sided occurrences remain visible. Cosine similarity and ranking use the original normalized vectors.
+
+| Length-adjusted difference | 3D color |
+| ---: | --- |
+| Absent in both texts | Uncolored |
+| Present in only one text | Dark red |
+| Equal positive adjusted counts | Dark green |
+| Greater than 0, up to 1 | Green |
+| Greater than 1, up to 2 | Light green |
+| Greater than 2, up to 3 | Yellow-green |
+| Greater than 3, up to 4 | Yellow |
+| Greater than 4 | Yellow-orange |
+
+Each bar retains its actual adjusted difference, including fractions. Both 3D plots use the same camera and height scale. Bars are drawn from back to front so nearer bars cover those behind them.
