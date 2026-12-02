@@ -118,16 +118,32 @@ def save_vectors(path, record_ids, vectors):
     )
 
 
-def write_rankings(path, query_ids, query_vectors, document_ids, document_vectors, top_k):
+def write_rankings(path, query_ids, query_vectors, document_ids, document_vectors, top_k,
+                   trec_path=None, trec_depth=1000, run_id="bigram36"):
+    """Schreibe rankings.csv und optional eine Ergebnisdatei im trec_eval-Format.
+
+    trec_eval-Zeile: <query_id> Q0 <document_id> <rank> <score> <run_id>,
+    durch Leerzeichen getrennt, Rang beginnt bei 0.
+    """
     document_vectors = document_vectors.astype(np.float64)
-    with path.open("w", encoding="utf-8", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(["query_record_id", "rank", "document_record_id", "cosine_similarity"])
-        for query_id, query_vector in zip(query_ids, query_vectors):
-            ranking = search(query_vector, document_vectors)
-            for position, (index, score) in enumerate(ranking[:top_k], start=1):
-                document_id = document_ids[index]
-                writer.writerow([query_id, position, document_id, f"{score:.9f}"])
+    trec_file = trec_path.open("w", encoding="utf-8", newline="\n") if trec_path else None
+    try:
+        with path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["query_record_id", "rank", "document_record_id", "cosine_similarity"])
+            for query_id, query_vector in zip(query_ids, query_vectors):
+                ranking = search(query_vector, document_vectors)
+                for position, (index, score) in enumerate(ranking[:top_k], start=1):
+                    document_id = document_ids[index]
+                    writer.writerow([query_id, position, document_id, f"{score:.9f}"])
+                if trec_file:
+                    for rank, (index, score) in enumerate(ranking[:trec_depth]):
+                        trec_file.write(
+                            f"{query_id} Q0 {document_ids[index]} {rank} {score:.9f} {run_id}\n"
+                        )
+    finally:
+        if trec_file:
+            trec_file.close()
 
 
 def main():
@@ -136,9 +152,17 @@ def main():
     parser.add_argument("queries", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("results"))
     parser.add_argument("--top-k", type=int, default=10)
+    parser.add_argument("--run-id", default="bigram36",
+                        help="Systemname in der letzten Spalte der trec_eval-Datei")
+    parser.add_argument("--trec-depth", type=int, default=1000,
+                        help="Anzahl Treffer pro Query in der trec_eval-Datei (max. 1000)")
     args = parser.parse_args()
     if args.top_k < 1:
         parser.error("--top-k must be at least 1")
+    if not 1 <= args.trec_depth <= 1000:
+        parser.error("--trec-depth must be between 1 and 1000")
+    if not args.run_id or any(char.isspace() for char in args.run_id):
+        parser.error("--run-id must be non-empty and must not contain whitespace")
 
     document_ids, document_vectors = vectorize_trec(args.collection)
     query_ids, query_vectors = vectorize_trec(args.queries)
@@ -152,6 +176,9 @@ def main():
         document_ids,
         document_vectors,
         args.top_k,
+        trec_path=args.output_dir / f"{args.run_id}.trec",
+        trec_depth=args.trec_depth,
+        run_id=args.run_id,
     )
     print(f"Processed {len(document_ids)} documents and {len(query_ids)} queries.")
 

@@ -33,8 +33,20 @@ The script writes the output to `results/` relative to the directory from which 
 | `rankings.csv` | Query ID, rank, document ID, and cosine similarity for the top ten documents per query by default |
 | `collection_vectors.npz` | Document IDs and their normalized bigram vectors |
 | `queries_vectors.npz` | Query IDs and their normalized bigram vectors |
+| `bigram36.trec` | Submission run in trec_eval format: the top 1000 documents per query |
 
-Use `--output-dir <directory>` to change the destination and `--top-k <number>` to change the number of results per query.
+Use `--output-dir <directory>` to change the destination and `--top-k <number>` to change the number of results per query in `rankings.csv`.
+
+### trec_eval run file
+
+Each line of the run file has six space-separated fields: `query_id Q0 document_id rank score run_id`. The rank starts at 0, and the first document has the highest cosine similarity.
+
+```text
+245 Q0 4371 0 0.703130521 bigram36
+245 Q0 24412 1 0.699999998 bigram36
+```
+
+The file name and the last column come from `--run-id` (default `bigram36`). Use a different run ID for each variant so that up to three runs can be submitted side by side. `--trec-depth <number>` sets the number of results per query in the run file (default and maximum: 1000).
 
 ## Reading the vectors
 
